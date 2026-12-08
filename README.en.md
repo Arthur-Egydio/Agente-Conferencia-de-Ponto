@@ -15,7 +15,7 @@ Automation agent that checks, **every day on its own**, the employee timesheets 
 
 ---
 
-## Summary
+## Contents
 
 - [What arrives on Telegram](#what-arrives-on-telegram)
 - [How it works](#how-it-works)
@@ -31,7 +31,7 @@ Automation agent that checks, **every day on its own**, the employee timesheets 
 
 ## What arrives on Telegram
 
-One message a day, with employees grouped by severity and **each person's actual clock-ins**, whether within or outside the schedule. Example with fictitious names:
+One message a day, with employees grouped by severity and **each person's actual clock-ins**, whether within or outside the schedule. Example with fictitious names (translated: the real report is in Portuguese):
 
 ```text
 📋 Timesheet for Tue, 12/01/2026
@@ -80,12 +80,12 @@ G --> H["marks the day as sent"]
 
 | Stage | Module | What it does |
 |---|---|---|
-| Fetch | `ezpoint_web.py` | Logs into EzPoint Web and downloads the day's timesheet report, with no browser: it replays over HTTP the same sequence of requests the screen makes. |
-| Read | `espelho.py` | Extracts each employee's clock-ins and totals from the PDF. The columns are separated by the **horizontal position** of the words, because clock-ins and totals come out on the same line. |
-| Verify | `relatorio.py` | Applies the schedule, the CLT tolerance, and the incomplete clock-in rules, and builds the Telegram HTML message, splitting it if it goes over 4,000 characters. |
-| Calendar | `feriados.py` | National, state (SP), and municipal holidays, with Easter calculated by the Meeus algorithm for the floating holidays. |
-| Send | `telegrama.py` | Sends via the Telegram Bot API, in a private chat with the manager. |
-| Orchestrate | `agente.py` | Decides what to do on each run: which days to send (yesterday and anything left over), send, retry later, or report the failure. |
+| Fetch | [`ezpoint_web.py`](ezpoint_web.py) | Logs into EzPoint Web and downloads the day's timesheet report, with no browser: it replays over HTTP the same sequence of requests the screen makes. |
+| Read | [`espelho.py`](espelho.py) | Extracts each employee's clock-ins and totals from the PDF. The columns are separated by the **horizontal position** of the words, because clock-ins and totals come out on the same line. |
+| Verify | [`relatorio.py`](relatorio.py) | Applies the schedule, the CLT tolerance, and the incomplete clock-in rules, and builds the Telegram HTML message, splitting it if it goes over 4,000 characters. |
+| Calendar | [`feriados.py`](feriados.py) | National, state (SP), and municipal holidays, with Easter calculated by the Meeus algorithm for the floating holidays. |
+| Send | [`telegrama.py`](telegrama.py) | Sends via the Telegram Bot API, in a private chat with the manager. |
+| Orchestrate | [`agente.py`](agente.py) | Decides what to do on each run: which days to send (yesterday and anything left over), send, retry later, or report the failure. |
 
 ## Verification rules
 
@@ -117,9 +117,7 @@ A report that sometimes doesn't arrive is worse than none, because the manager s
 | The external alarm fails | cron-job.org emails the person in charge |
 | Several runs in the same morning | The agent tracks on the PC which days were already sent: the report **never arrives twice** |
 | The PDF comes back with no days on it | A Telegram warning, instead of an empty message |
-| Login refused or a secret is missing | The ❌ carries the reason EzPoint itself shows on screen (e.g., *Company not found!*) or the name of the empty secret, never the value |
-
-
+| Login refused or a secret is missing | The ❌ carries the reason EzPoint itself shows on screen (e.g., *Empresa não encontrada!*, “company not found”) or the name of the empty secret, never the value |
 
 ## Security and privacy
 
@@ -138,7 +136,7 @@ The project handles personal data (names, CPF, and PIS numbers in the PDFs) and 
 
 **Why access EzPoint Web instead of an API?** EzPoint has no public API. The first version read the report the system emails out (IMAP on a dedicated mailbox), but the system caps how many emails it sends. The current version fetches the PDF straight from the site.
 
-**Why plain HTTP instead of an automated browser (Selenium/Playwright)?** EzPoint Web is a server-side forms application. I recorded a real browsing session with a custom recorder ([`ferramentas/gravador`](ferramentas/gravador)), built with Puppeteer, which logs pages, clicks, and requests with the sensitive data masked. From that recording, the agent replays only the necessary requests with `requests`. The result is faster, runs with no browser in the cloud, and breaks less often when the screen's layout changes.
+**Why plain HTTP instead of an automated browser (Selenium/Playwright)?** EzPoint Web is a server-side forms application. I recorded a real browsing session with a custom recorder ([`ferramentas/gravador`](ferramentas/gravador)), built with Puppeteer, which logs pages, clicks, and requests with the sensitive data masked. From that recording, the agent replays only the necessary requests with `requests`. The result is faster, needs no browser, and breaks less often when the screen's layout changes.
 
 **Why read the PDF by word position?** In the report, the clock-ins and the totals (CH, HN, EX, AT, FA…) come out on the same line of text. Extracting the running text mixes the two together. With `pdfplumber`, every word comes with its own x-coordinate: whatever sits to the left of the `CH` column is a clock-in, and the rest goes to the nearest total column.
 
@@ -151,20 +149,20 @@ The project handles personal data (names, CPF, and PIS numbers in the PDFs) and 
 ## Project structure
 
 ```text
-├── agente.py # orchestrates one run: fetch → read → verify → send
-├── ezpoint_web.py # EzPoint Web HTTP client (login + PDF report)
-├── espelho.py # reads the PDF by word position
-├── relatorio.py # verification rules and the Telegram message
-├── feriados.py # holiday calendar (national, SP, and municipal)
-├── telegrama.py # sends via the Telegram Bot API
-├── main.py # local test with a PDF saved on the computer
-├── tests/ # pytest, with a local fake EzPoint Web
-├── scripts/ # PC runner installer and local PowerShell tests
-├── ferramentas/gravador/ # browsing recorder (Puppeteer) used to map the site
+├── agente.py              # orchestrates one run: fetch → read → verify → send
+├── ezpoint_web.py         # EzPoint Web HTTP client (login + PDF report)
+├── espelho.py             # reads the PDF by word position
+├── relatorio.py           # verification rules and the Telegram message
+├── feriados.py            # holiday calendar (national, SP, and municipal)
+├── telegrama.py           # sends via the Telegram Bot API
+├── main.py                # local test with a PDF saved on the computer
+├── tests/                 # pytest, with a local fake EzPoint Web
+├── scripts/               # PC runner installer and local PowerShell tests
+├── ferramentas/gravador/  # browsing recorder (Puppeteer) used to map the site
 ├── ferramentas/vitrine.py # publishes the public copy of this repository, checking what cannot leak
 └── .github/workflows/
-├── ponto.yml # the daily run
-└── testes.yml # CI for the tests on every push
+    ├── ponto.yml          # the daily run
+    └── testes.yml         # CI for the tests on every push
 ```
 
 ## Getting it running
@@ -232,7 +230,7 @@ Asks for the company, user, and password (the password doesn't show on screen), 
 <details>
 <summary><b>5. Running on demand or resending a day</b></summary>
 
-Under **Actions → Conferência de ponto → Run workflow**, you can pick a day (`YYYY-MM-DD`) and check **resend**.
+Under **Actions → Conferência de ponto → Run workflow**, you can pick a day (`YYYY-MM-DD`) and tick **reenviar** (resend).
 
 </details>
 

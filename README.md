@@ -136,7 +136,7 @@ O projeto lida com dados pessoais (nomes, CPF e PIS nos PDFs) e com o login de u
 
 **Por que acessar o EzPoint Web, e não uma API?** O EzPoint não tem API pública. A primeira versão lia o espelho que o sistema manda por e-mail (IMAP numa caixa dedicada), mas o sistema limita o número de e-mails. A versão atual busca o PDF direto no site.
 
-**Por que HTTP puro, e não um navegador automatizado (Selenium/Playwright)?** O EzPoint Web é uma aplicação de formulários no servidor. Gravei uma navegação real com um gravador próprio ([`ferramentas/gravador`](ferramentas/gravador)), feito com Puppeteer, que anota páginas, cliques e pedidos com os dados sensíveis mascarados. A partir da gravação, o agente refaz só os pedidos necessários com `requests`. O resultado é mais rápido, sem navegador na nuvem, e quebra menos com mudança visual na tela.
+**Por que HTTP puro, e não um navegador automatizado (Selenium/Playwright)?** O EzPoint Web é uma aplicação de formulários no servidor. Gravei uma navegação real com um gravador próprio ([`ferramentas/gravador`](ferramentas/gravador)), feito com Puppeteer, que anota páginas, cliques e pedidos com os dados sensíveis mascarados. A partir da gravação, o agente refaz só os pedidos necessários com `requests`. O resultado é mais rápido, dispensa navegador e quebra menos com mudança visual na tela.
 
 **Por que ler o PDF pela posição das palavras?** No espelho, as batidas e os totais (CH, HN, EX, AT, FA…) saem na mesma linha de texto. Extrair o texto corrido mistura as duas coisas. Com `pdfplumber`, cada palavra vem com a sua coordenada x: o que fica à esquerda da coluna `CH` é batida, e o resto vai para a coluna de total mais próxima.
 

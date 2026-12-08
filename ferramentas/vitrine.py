@@ -6,7 +6,8 @@ request de fora rodar código nesse PC. A vitrine recebe o mesmo código com dua
 diferenças:
 
   - .github/workflows/ponto.yml sem o agendamento (lá não há executor nem secrets)
-  - o README com os selos apontando para a vitrine e um aviso de que é um espelho
+  - os READMEs (português e inglês) com os selos apontando para a vitrine e,
+    no lugar do marcador <!-- vitrine -->, o aviso de que é um espelho
 
 Antes de commitar, confere que nenhum e-mail pessoal, PDF ou termo da lista
 local .vitrine-proibido (fora do git: nome da empresa, clientes...) foi junto.
@@ -31,9 +32,15 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
 EMAILS = r"[\w.+-]+@(?:gmail|hotmail|outlook|yahoo|icloud)\.com"
-AVISO = ("> 📌 **Vitrine.** Este é o espelho público do projeto em produção. A versão de produção é "
-         "privada porque a rodada executa num PC da empresa ([por quê](#decisões-de-engenharia)); "
-         "aqui o código é o mesmo, só sem o agendamento.\n")
+MARCADOR = "<!-- vitrine -->\n"
+AVISOS = {
+    "README.md": "> 📌 **Vitrine.** Este é o espelho público do projeto em produção. A versão de produção é "
+                 "privada porque a rodada executa num PC da empresa ([por quê](#decisões-de-engenharia)); "
+                 "aqui o código é o mesmo, só sem o agendamento.\n",
+    "README.en.md": "> 📌 **Showcase.** This is the public mirror of the production project. The production "
+                    "version is private because the run executes on a company PC ([why](#engineering-decisions)); "
+                    "the code here is the same, just without the scheduling.\n",
+}
 
 
 def git(*args: str, cwd: Path = RAIZ) -> str:
@@ -71,12 +78,12 @@ def montar(destino: Path, privado: str, publico: str) -> None:
         raise SystemExit("Não achei o bloco de agendamento no ponto.yml; nada foi publicado.")
     yml.write_text(texto, encoding="utf-8")
 
-    readme = destino / "README.md"
-    texto = readme.read_text(encoding="utf-8").replace(privado, publico)
-    texto, n = re.subn(r"\n!\[Telegram\][^\n]*\n", lambda m: m.group(0) + "\n" + AVISO, texto, count=1)
-    if n != 1:
-        raise SystemExit("Não achei os selos no README; nada foi publicado.")
-    readme.write_text(texto, encoding="utf-8")
+    for nome, aviso in AVISOS.items():
+        readme = destino / nome
+        texto = readme.read_text(encoding="utf-8").replace("\r\n", "\n")
+        if texto.count(MARCADOR) != 1:
+            raise SystemExit(f"Não achei o marcador {MARCADOR.strip()} no {nome}; nada foi publicado.")
+        readme.write_text(texto.replace(privado, publico).replace(MARCADOR, aviso), encoding="utf-8")
 
 
 def proibidos() -> re.Pattern:
