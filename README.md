@@ -5,6 +5,8 @@
 ![GitHub Actions](https://img.shields.io/badge/roda%20em-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
 ![Telegram](https://img.shields.io/badge/relat%C3%B3rio%20no-Telegram-26A5E4?logo=telegram&logoColor=white)
 
+🇧🇷 Português | 🇺🇸 [Switch to English](./README.en.md)
+
 > 📌 **Vitrine.** Este é o espelho público do projeto em produção. A versão de produção é privada porque a rodada executa num PC da empresa ([por quê](#decisões-de-engenharia)); aqui o código é o mesmo, só sem o agendamento.
 
 Agente de automação que confere **todo dia, sozinho**, o cartão de ponto dos colaboradores de uma empresa industrial. Ele entra no sistema de ponto (**EzPoint Web**), baixa o espelho do dia anterior, aplica as regras da jornada e da CLT e manda no **Telegram** do gestor uma lista com faltas, atrasos, batidas incompletas e horas extras.
