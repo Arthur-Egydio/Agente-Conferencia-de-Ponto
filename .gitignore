@@ -1,0 +1,14 @@
+# Dados dos colaboradores (CPF/PIS nos PDFs) nunca vão para o repositório
+exemplos/
+*.pdf
+ferramentas/gravador/gravacao/
+
+# Credenciais locais
+.env
+
+# Dependências e caches
+ferramentas/gravador/node_modules/
+__pycache__/
+.pytest_cache/
+.venv/
+.vitrine-proibido

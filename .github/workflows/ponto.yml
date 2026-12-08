@@ -1,0 +1,94 @@
+name: Conferência de ponto
+
+on:
+  # Despertador principal: cron-job.org chama a API do GitHub às 08:10, 09:10
+  # e 10:10, e às 10:40 com ultima_tentativa. O botão "Run workflow" usa o
+  # mesmo caminho e aceita um dia específico.
+  workflow_dispatch:
+    inputs:
+      ultima_tentativa:
+        description: "Última tentativa do dia (se falhar, avisa no Telegram)"
+        type: boolean
+        default: false
+      dia:
+        description: "Dia do relatório (AAAA-MM-DD). Vazio = os dias pendentes"
+        type: string
+        default: ""
+      reenviar:
+        description: "Mandar de novo o dia escolhido, mesmo que já tenha ido"
+        type: boolean
+        default: false
+  # Na vitrine o agendamento fica desligado: a rodada de verdade é a do
+  # repositório privado, no PC da empresa.
+
+permissions:
+  contents: read
+
+# Uma rodada por vez. Com o PC desligado os disparos esperam na fila e só o
+# mais recente fica; ele manda todos os dias pendentes quando o PC ligar.
+concurrency:
+  group: ponto
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    # PC do escritório (runner self-hosted): o EzPoint barra com 403 os
+    # servidores de nuvem, inclusive os do GitHub. Ver README, "Por que roda
+    # no PC do escritório".
+    runs-on: [self-hosted, ponto]
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v7
+
+      # venv fora da pasta do checkout, que é limpa a cada rodada
+      - name: Python do PC com as dependências
+        run: |
+          $venv = Join-Path $env:LOCALAPPDATA "agente-ponto\venv"
+          if (-not (Test-Path "$venv\Scripts\python.exe")) { python -m venv $venv }
+          & "$venv\Scripts\python.exe" -m pip install -q --disable-pip-version-check -r requirements.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          [IO.File]::AppendAllText($env:GITHUB_PATH, "$venv\Scripts`n")
+
+      - name: Buscar o espelho no EzPoint Web e mandar o relatório
+        id: agente
+        env:
+          EZPOINT_EMPRESA: ${{ secrets.EZPOINT_EMPRESA }}
+          EZPOINT_USUARIO: ${{ secrets.EZPOINT_USUARIO }}
+          EZPOINT_SENHA: ${{ secrets.EZPOINT_SENHA }}
+          EZPOINT_IGNORAR: ${{ vars.EZPOINT_IGNORAR }}
+          CRON_TOKEN_VENCE: ${{ vars.CRON_TOKEN_VENCE }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DIA: ${{ inputs.dia }}
+          ULTIMA: ${{ inputs.ultima_tentativa }}
+          REENVIAR: ${{ inputs.reenviar }}
+        run: |
+          $a = @()
+          if ($env:DIA) { $a += "--dia", $env:DIA }
+          if ($env:ULTIMA -eq "true") { $a += "--ultima-tentativa" }
+          if ($env:REENVIAR -eq "true") { $a += "--reenviar" }
+          python agente.py @a
+          exit $LASTEXITCODE
+
+      # Se o agente.py quebrar ele mesmo avisa; aqui cobre o resto (instalação,
+      # rodada estourando o tempo).
+      - name: Avisar no Telegram que a rodada falhou
+        if: (failure() || cancelled()) && steps.agente.outcome != 'failure'
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          LINK: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        # JSON em bytes UTF-8: o PowerShell 5.1 estraga emoji e acento num formulário
+        run: |
+          [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+          $x = [char]::ConvertFromUtf32(0x274C)
+          $corpo = @{
+            chat_id = $env:TELEGRAM_CHAT_ID.Trim()
+            text    = "$x A rodada do agente de ponto falhou antes de terminar. Detalhes: $env:LINK"
+          } | ConvertTo-Json
+          Invoke-RestMethod -Method Post -ContentType "application/json; charset=utf-8" `
+            -Uri "https://api.telegram.org/bot$($env:TELEGRAM_TOKEN.Trim())/sendMessage" `
+            -Body ([Text.Encoding]::UTF8.GetBytes($corpo)) | Out-Null

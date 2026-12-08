@@ -1,0 +1,11 @@
+{
+  "name": "ezpoint-gravador",
+  "private": true,
+  "description": "Grava o caminho no EzPoint Web até o espelho de ponto, para o agente refazer sozinho.",
+  "scripts": {
+    "gravar": "node gravar.js"
+  },
+  "dependencies": {
+    "puppeteer-core": "^24.43.1"
+  }
+}
