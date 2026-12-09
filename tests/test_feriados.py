@@ -30,6 +30,7 @@ def test_dois_feriados_no_mesmo_dia_aparecem_juntos():
     (date(2026, 12, 6), "domingo"),
     (date(2026, 11, 20), "feriado: Consciência Negra"),
     (date(2026, 7, 9), "feriado: Revolução Constitucionalista (SP)"),
+    (date(2026, 12, 8), "feriado: Imaculada Conceição, padroeira de Jacareí"),
 ])
 def test_sem_expediente(dia, motivo):
     assert sem_expediente(dia) == motivo

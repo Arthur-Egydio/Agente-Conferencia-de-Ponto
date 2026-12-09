@@ -31,36 +31,60 @@ Automation agent that checks, **every day on its own**, the employee timesheets 
 
 ## What arrives on Telegram
 
-One message a day, with employees grouped by severity and **each person's actual clock-ins**, whether within or outside the schedule. Example with fictitious names (translated: the real report is in Portuguese):
+One message a day, with employees grouped by severity and **each person's actual clock-ins**, whether within or outside the schedule. **Everyone on the timesheet appears**, including people on vacation or a day off, and each warning gets its own line. Example with fictitious names (translated: the real report is in Portuguese):
 
 ```text
 📋 Timesheet for Tue, 12/01/2026
-Schedule 08:00–12:00 / 13:00–17:00 · 6 employees
+🕗 Schedule 08:00–12:00 / 13:00–17:00
+👥 7 employees
 
+━━━━━━━━━━━━
 🔴 Absences (1)
-• Ana Souza: —
-↳ no clock-in at all
 
+Ana Souza
+   ↳ no clock-in at all
+
+━━━━━━━━━━━━
 ⚠️ Incomplete clock-ins (1)
-• Bruno Lima: 08:00 · 12:00
-↳ did not clock in for the afternoon
 
+Bruno Lima
+🕒 08:00 · 12:00
+   ↳ did not clock in for the afternoon
+
+━━━━━━━━━━━━
 🟠 Late arrivals and early departures (1)
-• Carla Dias: 08:25 · 12:00 · 13:00 · 17:00
-↳ arrived +25 min late
 
+Carla Dias
+🕒 08:25 · 12:00 · 13:00 · 17:00
+   ↳ arrived +25 min late
+
+━━━━━━━━━━━━
 🟢 Overtime (1)
-• Diego Rocha: 07:55 · 12:00 · 13:00 · 18:02
-↳ 1h02 extra
 
+Diego Rocha
+🕒 07:55 · 12:00 · 13:00 · 18:02
+   ↳ 1h02 extra
+
+━━━━━━━━━━━━
 ✅ On time (2)
-• Elisa Prado: 07:58 · 12:00 · 13:00 · 17:01
-• Fábio Nunes: 08:03 · 12:01 · 12:59 · 17:00 (arrived +3 min, within tolerance)
 
-EzPoint totals: lateness 25 min · absence 8h00 · overtime 1h02
+Elisa Prado
+🕒 07:58 · 12:00 · 13:00 · 17:01
+
+Fábio Nunes
+🕒 08:03 · 12:01 · 12:59 · 17:00
+   ↳ arrived +3 min (within tolerance)
+
+━━━━━━━━━━━━
+💤 Not scheduled that day (vacation or day off) (1)
+
+• Gabriel Reis
+
+━━━━━━━━━━━━
+📊 EzPoint totals: lateness 25 min · absence 8h00 · overtime 1h02
 ```
 
-On weekends and holidays, nobody is marked absent. Anyone who worked shows up under **🔵 Extra day worked**, with the hours logged.
+On weekends and holidays, nobody is marked absent. Anyone who worked shows up under **🔵 Extra day worked**, with the hours logged; anyone who did not, under **💤 Day off**.
 
 ## How it works
 
@@ -97,7 +121,9 @@ G --> H["marks the day as sent"]
 | Difference of up to 5 min per punch (CLT, art. 58 §1) | ✅ Still **on time**, with a tolerance note |
 | Overtime measured by EzPoint | 🟢 **Overtime** |
 | Saturday, Sunday, or holiday with a clock-in | 🔵 **Extra day worked**, with the hours logged |
-| Saturday, Sunday, or holiday with no clock-in | Does not appear: not an absence |
+| Saturday, Sunday, or holiday with no clock-in | 💤 **Day off**: not an absence, but listed |
+| Business day with no scheduled hours in EzPoint (vacation, day off) | 💤 **Not scheduled that day** |
+| Business day where nobody has scheduled hours or absences in EzPoint (company break, bridge day) | Treated as a day off, like a holiday |
 | Two clock-ins within 3 min of each other | Counted as one (a repeated punch on the clock) |
 
 Each employee appears **only once**, in the most severe section.
@@ -244,7 +270,8 @@ python -m pytest
 The suite runs on every push ([`testes.yml`](.github/workflows/testes.yml)) and covers:
 
 - **The EzPoint Web client** against a **local fake server** that mimics the real site: login going through two servers, a refusal with the reason the site shows, a retry when the site is overloaded (but never repeating a wrong password), the employee list, batch processing of 7 at a time, waiting for the PDF to be ready, and the guarantee that the password is never written to disk.
-- **Verification rules**: CLT tolerance, lateness, early departures, incomplete clock-ins, repeated punches, overtime, weekends, and holidays.
+- **Verification rules**: CLT tolerance, lateness, early departures, incomplete clock-ins, repeated punches, overtime, weekends, holidays, and days off registered only in EzPoint.
+- **Message**: every employee on the timesheet appears in some section (12/08/2026, a municipal holiday, reproduced with fictitious names), one warning per line, and a long message is split between employees, never in the middle of one.
 - **Calendar**: Easter across four years, floating holidays, and two holidays on the same day.
 - **Orchestration**: the reminder to renew the alarm's token, which days to send (including the week the PC was off, with a single login), when to retry quietly, when to report failure, and what gets tracked as sent.
 

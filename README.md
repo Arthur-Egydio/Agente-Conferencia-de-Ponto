@@ -31,36 +31,60 @@ Agente de automação que confere **todo dia, sozinho**, o cartão de ponto dos 
 
 ## O que chega no Telegram
 
-Uma mensagem por dia, com os colaboradores agrupados por gravidade e **as batidas reais de cada um**, dentro ou fora do horário. Exemplo com nomes fictícios:
+Uma mensagem por dia, com os colaboradores agrupados por gravidade e **as batidas reais de cada um**, dentro ou fora do horário. **Todo mundo do espelho aparece**, inclusive quem estava de férias ou folga, e cada aviso fica numa linha própria. Exemplo com nomes fictícios:
 
 ```text
 📋 Ponto de ter, 01/12/2026
-Jornada 08:00–12:00 / 13:00–17:00 · 6 colaboradores
+🕗 Jornada 08:00–12:00 / 13:00–17:00
+👥 7 colaboradores
 
+━━━━━━━━━━━━
 🔴 Faltas (1)
-• Ana Souza: —
+
+Ana Souza
    ↳ sem nenhuma batida
 
+━━━━━━━━━━━━
 ⚠️ Batidas incompletas (1)
-• Bruno Lima: 08:00 · 12:00
+
+Bruno Lima
+🕒 08:00 · 12:00
    ↳ não registrou a tarde
 
+━━━━━━━━━━━━
 🟠 Atrasos e saídas antecipadas (1)
-• Carla Dias: 08:25 · 12:00 · 13:00 · 17:00
+
+Carla Dias
+🕒 08:25 · 12:00 · 13:00 · 17:00
    ↳ entrada +25 min
 
+━━━━━━━━━━━━
 🟢 Horas extras (1)
-• Diego Rocha: 07:55 · 12:00 · 13:00 · 18:02
+
+Diego Rocha
+🕒 07:55 · 12:00 · 13:00 · 18:02
    ↳ extra 1h02
 
+━━━━━━━━━━━━
 ✅ No horário (2)
-• Elisa Prado: 07:58 · 12:00 · 13:00 · 17:01
-• Fábio Nunes: 08:03 · 12:01 · 12:59 · 17:00 (entrada +3 min (tolerância))
 
-Totais do EzPoint: atraso 25 min · falta 8h00 · extra 1h02
+Elisa Prado
+🕒 07:58 · 12:00 · 13:00 · 17:01
+
+Fábio Nunes
+🕒 08:03 · 12:01 · 12:59 · 17:00
+   ↳ entrada +3 min (tolerância)
+
+━━━━━━━━━━━━
+💤 Sem escala no dia (férias ou folga) (1)
+
+• Gabriel Reis
+
+━━━━━━━━━━━━
+📊 Totais do EzPoint: atraso 25 min · falta 8h00 · extra 1h02
 ```
 
-Nos fins de semana e feriados ninguém leva falta. Quem trabalhou aparece em **🔵 Dia extra trabalhado**, com as horas feitas.
+Nos fins de semana e feriados ninguém leva falta. Quem trabalhou aparece em **🔵 Dia extra trabalhado**, com as horas feitas; quem não trabalhou, em **💤 De folga**.
 
 ## Como funciona
 
@@ -97,7 +121,9 @@ flowchart LR
 | Diferença de até 5 min por marcação (CLT, art. 58 §1º) | ✅ Continua **no horário**, com nota de tolerância |
 | Hora extra apurada pelo EzPoint | 🟢 **Horas extras** |
 | Sábado, domingo ou feriado com batida | 🔵 **Dia extra trabalhado**, com as horas feitas |
-| Sábado, domingo ou feriado sem batida | Não aparece: não é falta |
+| Sábado, domingo ou feriado sem batida | 💤 **De folga**: não é falta, mas aparece na lista |
+| Dia útil sem carga horária no EzPoint (férias, folga) | 💤 **Sem escala no dia** |
+| Dia útil em que ninguém tem carga horária nem falta no EzPoint (recesso, ponte) | Tratado como folga, igual a feriado |
 | Duas batidas com até 3 min de diferença | Contam como uma só (batida repetida no relógio) |
 
 Cada colaborador aparece **uma vez só**, na seção mais grave.
@@ -244,7 +270,8 @@ python -m pytest
 A suíte roda a cada push ([`testes.yml`](.github/workflows/testes.yml)) e cobre:
 
 - **Cliente do EzPoint Web** contra um **servidor falso local** que imita o site de verdade: login passando por dois servidores, recusa com o motivo que o site mostra, nova tentativa quando o site está sobrecarregado (mas nunca repetindo senha errada), lista de colaboradores, processamento em lotes de 7, espera do PDF ficar pronto e a garantia de que a senha nunca é gravada.
-- **Regras de conferência**: tolerância da CLT, atrasos, saídas antecipadas, batidas incompletas, repetidas, horas extras, fins de semana e feriados.
+- **Regras de conferência**: tolerância da CLT, atrasos, saídas antecipadas, batidas incompletas, repetidas, horas extras, fins de semana, feriados e folgas cadastradas só no EzPoint.
+- **Mensagem**: todo colaborador do espelho aparece em alguma seção (o dia 08/12/2026, feriado municipal, reproduzido com nomes fictícios), um aviso por linha e mensagem longa partida entre colaboradores, nunca no meio de um.
 - **Calendário**: Páscoa por quatro anos, feriados móveis e dois feriados no mesmo dia.
 - **Orquestração**: lembrete de renovar o token do despertador, que dias mandar (inclusive a semana em que o PC ficou desligado, com um login só), quando tentar de novo em silêncio, quando avisar a falha e o que anotar como enviado.
 

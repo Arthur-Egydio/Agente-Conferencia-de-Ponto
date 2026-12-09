@@ -1,7 +1,9 @@
-"""Feriados que valem em Jacareí/SP: nacionais, estadual (SP) e municipal.
+"""Feriados que valem em Jacareí/SP: nacionais, estadual (SP) e municipais.
 
 Nesses dias, e nos fins de semana, ninguém leva falta. Quem bater ponto
-aparece como "Dia extra trabalhado".
+aparece como "Dia extra trabalhado"; quem não bater, como "De folga".
+Folga que só o EzPoint conhece (recesso, ponte) também é reconhecida: ver
+relatorio._motivo_sem_expediente.
 """
 from __future__ import annotations
 
@@ -19,6 +21,7 @@ FIXOS = {
     (11, 20): "Consciência Negra",
     (12, 25): "Natal",
     (4, 3): "Aniversário de Jacareí",
+    (12, 8): "Imaculada Conceição, padroeira de Jacareí",
 }
 
 # Pontos facultativos em que a EMPRESA folga. Por padrão nenhum: empresa
